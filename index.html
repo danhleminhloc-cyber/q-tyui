@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trắc nghiệm Giáo dục học đại cương</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f4f8; color: #222; }
+  header { background: #1a4a8a; color: white; padding: 22px 30px; text-align: center; }
+  header h1 { font-size: 1.5rem; }
+  header p { font-size: 0.95rem; margin-top: 6px; opacity: 0.85; }
+  .container { max-width: 860px; margin: 30px auto; padding: 0 16px 60px; }
+  .score-bar { background: white; border-radius: 10px; padding: 18px 24px; margin-bottom: 22px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .score-box { font-size: 1.8rem; font-weight: bold; color: #1a4a8a; }
+  .score-label { font-size: 0.9rem; color: #555; }
+  .chapter-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+  .chapter-btn { background: white; border: 2px solid #c8d8ee; border-radius: 8px; padding: 7px 14px; cursor: pointer; font-size: 0.85rem; color: #1a4a8a; font-weight: 600; transition: all 0.2s; }
+  .chapter-btn.active { background: #1a4a8a; color: white; border-color: #1a4a8a; }
+  .chapter-btn:hover { background: #e8f0fb; }
+  .chapter-section { display: none; }
+  .chapter-section.active { display: block; }
+  .chapter-title { font-size: 1.1rem; font-weight: bold; color: #1a4a8a; background: #e8f0fb; border-left: 5px solid #1a4a8a; padding: 12px 18px; border-radius: 0 8px 8px 0; margin-bottom: 18px; }
+  .question-card { background: white; border-radius: 10px; padding: 20px 24px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.07); border: 2px solid transparent; transition: border 0.2s; }
+  .question-card.correct { border-color: #22b35e; }
+  .question-card.wrong { border-color: #e53e3e; }
+  .q-num { font-size: 0.82rem; color: #888; font-weight: 600; margin-bottom: 6px; }
+  .q-text { font-size: 1rem; font-weight: 600; margin-bottom: 14px; line-height: 1.55; }
+  .options label { display: flex; align-items: flex-start; gap: 10px; padding: 9px 14px; border-radius: 7px; cursor: pointer; margin-bottom: 7px; background: #f7f9fc; border: 1.5px solid #dde4f0; transition: background 0.15s; font-size: 0.95rem; }
+  .options label:hover { background: #e8f0fb; }
+  .options input[type=radio] { margin-top: 3px; flex-shrink: 0; accent-color: #1a4a8a; }
+  .options label.correct-ans { background: #d4f5e2; border-color: #22b35e; color: #145a32; font-weight: 600; }
+  .options label.wrong-ans { background: #ffe4e4; border-color: #e53e3e; color: #7b1c1c; }
+  .feedback { font-size: 0.88rem; margin-top: 10px; padding: 8px 13px; border-radius: 6px; display: none; }
+  .feedback.show { display: block; }
+  .feedback.correct { background: #d4f5e2; color: #145a32; }
+  .feedback.wrong { background: #ffe4e4; color: #7b1c1c; }
+  .btn-check { background: #1a4a8a; color: white; border: none; padding: 9px 22px; border-radius: 7px; cursor: pointer; font-size: 0.93rem; margin-top: 12px; font-weight: 600; }
+  .btn-check:hover { background: #153a70; }
+  .btn-check:disabled { background: #aab; cursor: default; }
+  .controls { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+  .btn-all { padding: 9px 20px; border-radius: 7px; border: none; cursor: pointer; font-size: 0.9rem; font-weight: 600; }
+  .btn-submit-all { background: #22b35e; color: white; }
+  .btn-submit-all:hover { background: #199950; }
+  .btn-reset { background: #e53e3e; color: white; }
+  .btn-reset:hover { background: #c0392b; }
+  .result-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; }
+  .result-modal.show { display: flex; }
+  .result-box { background: white; border-radius: 16px; padding: 36px 40px; text-align: center; max-width: 400px; width: 90%; }
+  .result-box h2 { font-size: 1.4rem; color: #1a4a8a; margin-bottom: 12px; }
+  .result-score { font-size: 3rem; font-weight: bold; color: #22b35e; }
+  .result-box p { color: #555; margin: 10px 0 20px; }
+  .btn-close-modal { background: #1a4a8a; color: white; border: none; padding: 10px 28px; border-radius: 8px; cursor: pointer; font-size: 1rem; font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📚 Trắc nghiệm Giáo dục học đại cương</h1>
+  <p>Trường Đại học Đà Lạt – Tài liệu ôn thi 2025 | 80 câu hỏi – 7 chương</p>
+</header>
+
+<div class="container">
+  <div class="score-bar">
+    <div><div class="score-box" id="scoreDisplay">0/0</div><div class="score-label">Điểm hiện tại</div></div>
+    <div style="flex:1">
+      <div style="background:#e0e7f0;border-radius:8px;height:12px;overflow:hidden">
+        <div id="progressBar" style="background:#1a4a8a;height:100%;width:0%;transition:width 0.4s"></div>
+      </div>
+      <div style="font-size:0.82rem;color:#777;margin-top:4px" id="progressText">Chưa trả lời câu nào</div>
+    </div>
+  </div>
+
+  <div class="chapter-nav" id="chapterNav"></div>
+
+  <div class="controls">
+    <button class="btn-all btn-submit-all" onclick="submitAll()">✅ Nộp bài & Xem kết quả</button>
+    <button class="btn-all btn-reset" onclick="resetAll()">🔄 Làm lại từ đầu</button>
+  </div>
+
+  <div id="questionsContainer"></div>
+</div>
+
+<div class="result-modal" id="resultModal">
+  <div class="result-box">
+    <h2>🎉 Kết quả bài thi</h2>
+    <div class="result-score" id="finalScore"></div>
+    <p id="finalMsg"></p>
+    <button class="btn-close-modal" onclick="document.getElementById('resultModal').classList.remove('show')">Đóng</button>
+  </div>
+</div>
+
+<script>
+const chapters = [
+  {
+    title: "Chương 1: Khái quát về Giáo dục và Giáo dục học",
+    questions: [
+      { q: "Giáo dục là gì theo nghĩa tổng quát nhất?", opts: ["Quá trình truyền đạt và lĩnh hội kinh nghiệm xã hội giữa con người với con người", "Quá trình dạy học trong nhà trường", "Hoạt động của giáo viên truyền kiến thức cho học sinh", "Hệ thống các trường học quốc gia"], ans: 0, exp: "Giáo dục là quá trình truyền đạt và lĩnh hội kinh nghiệm xã hội giữa con người với con người." },
+      { q: "Giáo dục được xem là hiện tượng xã hội đặc biệt vì:", opts: ["Chỉ diễn ra trong nhà trường", "Mang tính sáng tạo và sinh lợi, có mục đích, có ý thức, có tổ chức", "Chỉ dành cho trẻ em", "Là do nhà nước tổ chức"], ans: 1, exp: "Giáo dục là quá trình có mục đích, có ý thức, có tổ chức và phát triển cao, mang tính sáng tạo và sinh lợi." },
+      { q: "Tính chất nào sau đây KHÔNG phải tính chất của giáo dục?", opts: ["Tính phổ biến và vĩnh hằng", "Tính lịch sử", "Tính giai cấp", "Tính tuyệt đối bất biến"], ans: 3, exp: "Giáo dục không mang tính tuyệt đối bất biến mà luôn biến đổi cùng sự phát triển xã hội." },
+      { q: "Đối tượng nghiên cứu của Giáo dục học là:", opts: ["Học sinh và giáo viên", "Quá trình sư phạm (quá trình giáo dục và quá trình dạy học)", "Nội dung chương trình học", "Phương pháp dạy học"], ans: 1, exp: "Đối tượng của giáo dục học là quá trình sư phạm (quá trình giáo dục và quá trình dạy học)." },
+      { q: "J.A.Komensky được mệnh danh là gì?", opts: ["Cha đẻ của Triết học giáo dục", "Ông tổ của nền giáo dục Cận đại", "Người sáng lập Tâm lý học sư phạm", "Cha đẻ của giáo dục hiện đại"], ans: 1, exp: "J.A.Komensky (1592-1670) được mệnh danh là ông tổ của nền giáo dục Cận đại." },
+      { q: "Chức năng nào sau đây là chức năng của giáo dục?", opts: ["Chức năng kinh tế-sản xuất, chính trị-xã hội, văn hóa-tư tưởng", "Chức năng lập pháp, hành pháp, tư pháp", "Chức năng sản xuất, phân phối, tiêu dùng", "Chức năng nghiên cứu, ứng dụng, phát triển"], ans: 0, exp: "Ba chức năng chính của giáo dục: kinh tế-sản xuất, chính trị-xã hội, văn hóa-tư tưởng." },
+      { q: "Phương pháp nghiên cứu nào trong giáo dục học cho phép nhà nghiên cứu chủ động tạo ra hiện tượng muốn nghiên cứu?", opts: ["Phương pháp quan sát", "Phương pháp điều tra", "Phương pháp thực nghiệm", "Phương pháp đàm thoại"], ans: 2, exp: "Phương pháp thực nghiệm cho phép nhà nghiên cứu chủ động tạo ra hiện tượng muốn nghiên cứu trong điều kiện được khống chế." },
+      { q: "Tập nhiễm trong giáo dục là mức độ nào của hoạt động truyền đạt và lĩnh hội?", opts: ["Biến đổi nhận thức, thái độ, hành vi một cách vô thức", "Biến đổi nhận thức theo kế hoạch có ý thức", "Biến đổi hành vi thông qua hoạt động khác", "Biến đổi hành vi bằng bắt chước"], ans: 0, exp: "Tập nhiễm là biến đổi nhận thức, thái độ, hành vi một cách vô thức." },
+      { q: "Điều nào sau đây đúng về mối quan hệ giữa Giáo dục học và Tâm lý học?", opts: ["Hai khoa học hoàn toàn độc lập nhau", "Tâm lý học cung cấp tri thức khoa học về cơ chế hình thành nhân cách cho Giáo dục học", "Giáo dục học là một nhánh của Tâm lý học", "Tâm lý học không liên quan đến quá trình giáo dục"], ans: 1, exp: "Tâm lý học cung cấp cho giáo dục học các tri thức về cơ chế, điều kiện tổ chức các quá trình hình thành nhân cách." },
+      { q: "Giáo dục (theo nghĩa rộng) là:", opts: ["Quá trình hình thành lý tưởng, động cơ, tình cảm, thói quen cho người học", "Quá trình tác động có mục đích, có tổ chức, có kế hoạch nhằm hình thành nhân cách", "Hệ thống nhà trường trong cả nước", "Quá trình dạy và học trong nhà trường"], ans: 1, exp: "Giáo dục (nghĩa rộng) là quá trình tác động có mục đích, có tổ chức, có kế hoạch, có nội dung và bằng phương pháp khoa học nhằm hình thành nhân cách." },
+      { q: "Ưu điểm nổi bật của phương pháp quan sát trong nghiên cứu giáo dục học là:", opts: ["Tiết kiệm thời gian, ít công sức", "Thu nhận thông tin trực tiếp, toàn diện, tương đối tin cậy", "Có thể lặp đi lặp lại nhiều lần", "Dễ kiểm soát các yếu tố ngoại cảnh"], ans: 1, exp: "Quan sát giúp người nghiên cứu thu nhận thông tin trực tiếp, toàn diện, tương đối tin cậy, dễ thực hiện." },
+      { q: "Tư tưởng giáo dục của Khổng Tử xuất hiện vào khoảng thời gian nào?", opts: ["551-479 TCN", "427-348 TCN", "470-399 TCN", "1592-1670 SCN"], ans: 0, exp: "Khổng Tử (551-479 TCN) có những đóng góp quý báu cho kho tàng giáo dục của nhân loại." }
+    ]
+  },
+  {
+    title: "Chương 2: Giáo dục và sự phát triển nhân cách",
+    questions: [
+      { q: "Nhân cách là gì?", opts: ["Tên gọi của một con người cụ thể", "Tổ hợp các thuộc tính tâm lý quy định giá trị xã hội và hành vi xã hội của mỗi cá nhân", "Trình độ học vấn của một người", "Vị trí xã hội của một cá nhân"], ans: 1, exp: "Nhân cách là tổ hợp các thuộc tính tâm lý quy định giá trị xã hội và hành vi xã hội của mỗi cá nhân." },
+      { q: "Yếu tố nào được coi là có vai trò CHỦ ĐẠO trong sự hình thành và phát triển nhân cách?", opts: ["Di truyền, bẩm sinh", "Môi trường", "Giáo dục", "Hoạt động cá nhân"], ans: 2, exp: "Giáo dục có vai trò chủ đạo trong sự hình thành và phát triển nhân cách." },
+      { q: "Yếu tố nào được coi là nhân tố quyết định TRỰC TIẾP đến sự phát triển nhân cách?", opts: ["Di truyền, bẩm sinh", "Môi trường", "Giáo dục", "Hoạt động cá nhân"], ans: 3, exp: "Hoạt động của cá nhân chính là nhân tố quyết định trực tiếp đến sự phát triển nhân cách." },
+      { q: "Di truyền đối với sự phát triển nhân cách là:", opts: ["Điều kiện đủ cho sự phát triển nhân cách", "Điều kiện cần nhưng chưa đủ cho sự phát triển nhân cách", "Yếu tố quyết định nhân cách", "Không có ảnh hưởng gì đến nhân cách"], ans: 1, exp: "Đặc điểm sinh học chỉ là điều kiện cần nhưng chưa đủ cho sự phát triển nhân cách." },
+      { q: "Câu tục ngữ 'Gần mực thì đen, gần đèn thì sáng' phản ánh quan niệm nào về sự phát triển nhân cách?", opts: ["Tuyệt đối hóa nhân tố môi trường", "Tuyệt đối hóa yếu tố di truyền", "Vai trò quyết định của giáo dục", "Vai trò của hoạt động cá nhân"], ans: 0, exp: "Câu tục ngữ này phản ánh quan niệm tuyệt đối hóa nhân tố môi trường (thuyết môi trường định mệnh)." },
+      { q: "Sự phát triển nhân cách về mặt tâm lý biểu hiện ở:", opts: ["Tăng chiều cao, cân nặng, sức mạnh cơ bắp", "Biến đổi trong quá trình nhận thức, xúc cảm, tình cảm, ý chí", "Tích cực tham gia các hoạt động xã hội", "Phát triển kỹ năng lao động"], ans: 1, exp: "Phát triển tâm lý biểu hiện ở những biến đổi trong quá trình nhận thức, xúc cảm, tình cảm, ý chí, các thuộc tính tâm lý." },
+      { q: "Giáo dục có thể 'đón trước sự phát triển' có nghĩa là:", opts: ["Giáo dục trước tuổi", "Giáo dục định hướng và tạo điều kiện cho trẻ phát triển nhanh hơn", "Giáo dục trước khi trẻ có nhu cầu", "Giảng dạy nội dung khó vượt quá khả năng"], ans: 1, exp: "Giáo dục có thể đón trước sự phát triển, định hướng và tạo điều kiện cho trẻ phát triển nhanh hơn." },
+      { q: "Theo C.Mác, bản chất của con người là:", opts: ["Thực thể sinh vật có lý trí", "Tổng hòa các mối quan hệ xã hội", "Sản phẩm của tự nhiên", "Chủ nhân của lịch sử"], ans: 1, exp: "Theo C.Mác: 'Bản chất con người là tổng hòa các mối quan hệ xã hội'." },
+      { q: "Môi trường tác động đến sự phát triển nhân cách theo:", opts: ["Chỉ theo hướng tích cực", "Chỉ theo hướng tiêu cực", "Cả hai chiều tích cực và tiêu cực", "Không rõ chiều hướng"], ans: 2, exp: "Môi trường tác động đến cá nhân dưới 2 góc độ: tích cực và tiêu cực." },
+      { q: "Khổng Tử nói: 'Ngọc bất trác bất thành khí, nhân bất học bất tri đạo' nhằm nhấn mạnh vai trò của:", opts: ["Di truyền", "Môi trường", "Giáo dục", "Hoạt động cá nhân"], ans: 2, exp: "Câu nói nhấn mạnh tầm quan trọng của giáo dục: người không học thì không hiểu đạo lý." }
+    ]
+  },
+  {
+    title: "Chương 3: Hoạt động sư phạm của người giáo viên",
+    questions: [
+      { q: "Theo UNESCO, giáo viên phải được đào tạo để trở thành:", opts: ["Chuyên gia truyền đạt kiến thức", "Nhà quản lý giáo dục", "Nhà giáo dục hơn là chuyên gia truyền đạt kiến thức", "Nhà nghiên cứu khoa học"], ans: 2, exp: "UNESCO: 'Giáo viên phải được đào tạo để trở thành những nhà giáo dục hơn là những chuyên gia truyền đạt kiến thức'." },
+      { q: "Công cụ chủ yếu trong lao động sư phạm của giáo viên là:", opts: ["Sách giáo khoa và tài liệu dạy học", "Thiết bị kỹ thuật hiện đại", "Nhân cách của chính giáo viên", "Chương trình và kế hoạch dạy học"], ans: 2, exp: "Trong lao động sư phạm, người giáo viên phải dùng nhân cách của mình để tác động đến học sinh (K.D.Usinxki: 'Dùng nhân cách để giáo dục nhân cách')." },
+      { q: "Sản phẩm của hoạt động sư phạm là:", opts: ["Điểm số, bảng xếp loại học sinh", "Trình độ phát triển nhân cách của học sinh", "Chứng chỉ, bằng cấp của học sinh", "Thành tích thi đua của lớp"], ans: 1, exp: "Sản phẩm hoạt động sư phạm là trình độ phát triển nhân cách của mỗi cá nhân học sinh." },
+      { q: "Theo Luật Giáo dục 2019, nhiệm vụ nào sau đây là của người giáo viên?", opts: ["Quản lý tài chính nhà trường", "Giảng dạy, giáo dục theo mục tiêu, nguyên lý giáo dục", "Xây dựng chính sách giáo dục quốc gia", "Tuyển sinh và quản lý học sinh"], ans: 1, exp: "Theo Điều 69, Luật Giáo dục 2019: Giảng dạy, giáo dục theo mục tiêu, nguyên lý giáo dục, thực hiện đầy đủ và có chất lượng chương trình giáo dục." },
+      { q: "Chuẩn nghề nghiệp giáo viên phổ thông được ban hành theo Thông tư số:", opts: ["Thông tư 20/2018/TT-BGDĐT", "Thông tư 32/2018/TT-BGDĐT", "Thông tư 14/2019/TT-BGDĐT", "Thông tư 01/2021/TT-BGDĐT"], ans: 0, exp: "Chuẩn nghề nghiệp giáo viên phổ thông ban hành kèm theo Thông tư số 20/2018/TT-BGDĐT ngày 22/8/2018." },
+      { q: "Tiêu chuẩn 1 trong Chuẩn nghề nghiệp giáo viên phổ thông là:", opts: ["Phát triển chuyên môn, nghiệp vụ", "Phẩm chất nhà giáo", "Xây dựng môi trường giáo dục", "Sử dụng ngoại ngữ, công nghệ thông tin"], ans: 1, exp: "Tiêu chuẩn 1 trong Chuẩn nghề nghiệp giáo viên phổ thông là Phẩm chất nhà giáo." },
+      { q: "Lý tưởng đào tạo thế hệ trẻ trong nhân cách giáo viên được ví như:", opts: ["La bàn dẫn đường", "Ngôi sao dẫn đường", "Ánh sáng soi đường", "Ngọn đèn dẫn đường"], ans: 1, exp: "Lý tưởng đào tạo thế hệ trẻ là 'ngôi sao dẫn đường', giúp cho người giáo viên luôn đi lên phía trước." },
+      { q: "Nhóm kỹ năng chuyên biệt của giáo viên KHÔNG bao gồm kỹ năng nào sau đây?", opts: ["Kỹ năng giảng dạy", "Kỹ năng giáo dục", "Kỹ năng nghiên cứu khoa học", "Kỹ năng quản lý tài chính"], ans: 3, exp: "Hệ thống kỹ năng chuyên biệt gồm: kỹ năng giảng dạy, giáo dục, nghiên cứu khoa học và hoạt động xã hội." },
+      { q: "K.D.Usinxki đã khẳng định điều gì về giáo dục?", opts: ["Giáo dục là nền tảng của xã hội", "Dùng nhân cách để giáo dục nhân cách", "Giáo viên là linh hồn của nhà trường", "Học sinh là trung tâm của giáo dục"], ans: 1, exp: "K.D.Usinxki khẳng định: 'Dùng nhân cách để giáo dục nhân cách'." },
+      { q: "Đối tượng của hoạt động sư phạm là:", opts: ["Chương trình và nội dung dạy học", "Nhân cách học sinh đang hình thành và phát triển", "Phụ huynh học sinh", "Cơ sở vật chất nhà trường"], ans: 1, exp: "Đối tượng của hoạt động sư phạm là con người, cụ thể là nhân cách học sinh đang hình thành và phát triển." }
+    ]
+  },
+  {
+    title: "Chương 4: Mục đích, nhiệm vụ, nguyên lý và hệ thống giáo dục",
+    questions: [
+      { q: "Mục đích giáo dục Việt Nam ở cấp tổng quát gồm:", opts: ["Dạy chữ, dạy người, dạy nghề", "Nâng cao dân trí, đào tạo nhân lực, bồi dưỡng nhân tài", "Phổ cập giáo dục, nâng cao chất lượng, hội nhập quốc tế", "Giáo dục đức, trí, thể, mỹ và lao động"], ans: 1, exp: "Mục tiêu giáo dục Việt Nam: 'Nâng cao dân trí, đào tạo nhân lực, bồi dưỡng nhân tài'." },
+      { q: "Nguyên lý giáo dục Việt Nam là:", opts: ["Học đi đôi với hành, giáo dục kết hợp lao động sản xuất, lý luận gắn thực tiễn, giáo dục nhà trường kết hợp gia đình và xã hội", "Toàn diện, thiết thực, hiện đại, dân chủ", "Phổ thông, nghề nghiệp, đại học theo hệ thống", "Tập trung, thống nhất, bình đẳng, hiệu quả"], ans: 0, exp: "Nguyên lý giáo dục: học đi đôi với hành, giáo dục kết hợp lao động sản xuất, lý luận gắn thực tiễn, nhà trường kết hợp gia đình và xã hội." },
+      { q: "Mục tiêu giáo dục mầm non theo Luật Giáo dục 2019 là:", opts: ["Phát triển toàn diện trẻ về thể chất, tình cảm, trí tuệ, thẩm mỹ, hình thành yếu tố đầu tiên của nhân cách", "Giúp trẻ học đọc, học viết, học tính", "Chuẩn bị cho trẻ vào học trung học", "Phát triển ngôn ngữ và tư duy cho trẻ"], ans: 0, exp: "Giáo dục mầm non nhằm phát triển toàn diện trẻ về thể chất, tình cảm, trí tuệ, thẩm mỹ, hình thành yếu tố đầu tiên của nhân cách." },
+      { q: "Đặc điểm nào KHÔNG phải của mục đích giáo dục?", opts: ["Có tính định hướng, tính lý tưởng", "Thể hiện tính khái quát", "Có thể đo được kết quả tại một thời điểm cụ thể", "Cấu trúc phức tạp được tạo thành do nhiều mục tiêu"], ans: 2, exp: "Mục đích giáo dục khó đo được kết quả tại một thời điểm nhất định – đây là đặc điểm của mục TIÊU, không phải mục ĐÍCH." },
+      { q: "Hệ thống giáo dục quốc dân Việt Nam gồm mấy cấp học chính?", opts: ["3 cấp: Mầm non, Phổ thông, Đại học", "4 cấp: Mầm non, Phổ thông, Nghề nghiệp, Đại học", "2 cấp: Phổ thông và Đại học", "5 cấp: Mầm non, Tiểu học, THCS, THPT, Đại học"], ans: 1, exp: "Hệ thống GDQD gồm: Giáo dục mầm non, Giáo dục phổ thông, Giáo dục nghề nghiệp, Giáo dục đại học." },
+      { q: "Nhiệm vụ trí dục trong giáo dục nhằm:", opts: ["Hình thành thể lực cho học sinh", "Trang bị tri thức, phát triển nhận thức, hình thành kỹ năng học", "Giáo dục đạo đức, lý tưởng", "Phát triển thẩm mỹ"], ans: 1, exp: "Trí dục nhằm trang bị tri thức, phát triển khả năng nhận thức, hình thành kỹ năng học và làm việc độc lập." },
+      { q: "'Học đi đôi với hành' trong nguyên lý giáo dục có nghĩa là:", opts: ["Chỉ học lý thuyết", "Kết hợp lĩnh hội tri thức với luyện tập vận dụng, hình thành kỹ năng kỹ xảo", "Học ở nhà và học ở trường", "Vừa học vừa làm thêm kiếm tiền"], ans: 1, exp: "Học đi đôi với hành: người học vừa lĩnh hội tri thức khoa học vừa luyện tập để vận dụng tri thức hình thành kỹ năng, kỹ xảo." },
+      { q: "Giáo dục đại học theo Luật Giáo dục 2019 đào tạo mấy trình độ?", opts: ["2 trình độ: Đại học và Thạc sỹ", "3 trình độ: Cao đẳng, Đại học, Thạc sỹ", "4 trình độ: Cao đẳng, Đại học, Thạc sỹ, Tiến sỹ", "2 trình độ: Đại học và Tiến sỹ"], ans: 2, exp: "Giáo dục đại học đào tạo 4 trình độ: Cao đẳng, Đại học, Thạc sỹ, Tiến sỹ." },
+      { q: "Mục tiêu giáo dục chuyên biệt (ở cấp độ chuyên biệt) bao gồm 3 mặt:", opts: ["Đức, Trí, Thể", "Kiến thức, Kỹ năng, Thái độ", "Nhận thức, Tình cảm, Hành vi", "Lý luận, Thực tiễn, Kỹ năng"], ans: 1, exp: "Mục tiêu ở cấp độ chuyên biệt bao gồm ba mặt: kiến thức, kỹ năng và thái độ." },
+      { q: "Mục đích giáo dục có tính giai cấp thể hiện ở chỗ:", opts: ["Mỗi giai cấp có ngôn ngữ riêng", "Giáo dục phục vụ lợi ích của giai cấp thống trị, phản ánh ý chí của giai cấp cầm quyền", "Học sinh được phân loại theo giai cấp", "Giáo viên có nguồn gốc giai cấp khác nhau"], ans: 1, exp: "Trong xã hội có giai cấp, mục đích giáo dục phục vụ lợi ích của giai cấp thống trị, phản ánh ý chí, quyền lợi của giai cấp cầm quyền." }
+    ]
+  },
+  {
+    title: "Chương 5: Con đường giáo dục",
+    questions: [
+      { q: "Phương pháp dạy học nào sử dụng hệ thống câu hỏi để hỏi và đáp giữa giáo viên và học sinh?", opts: ["Thuyết trình", "Vấn đáp", "Luyện tập", "Thực nghiệm"], ans: 1, exp: "Vấn đáp là phương pháp tổ chức quá trình hỏi và đáp giữa giáo viên và học sinh." },
+      { q: "Nguyên tắc dạy học nào đảm bảo học sinh nắm tri thức từ cái cụ thể đến trừu tượng?", opts: ["Nguyên tắc đảm bảo tính vừa sức", "Nguyên tắc đảm bảo tính trực quan với phát triển tư duy lý luận", "Nguyên tắc đảm bảo tính tuần tự", "Nguyên tắc đảm bảo tính khoa học"], ans: 1, exp: "Nguyên tắc đảm bảo sự thống nhất giữa tính trực quan với sự phát triển tư duy lý luận: từ cụ thể → tư duy lý luận → trực quan." },
+      { q: "Tình huống có vấn đề (THCVĐ) trong dạy học là:", opts: ["Một câu hỏi khó trong bài thi", "Trạng thái tâm lý khi gặp mâu thuẫn giữa điều đã biết và điều chưa biết nhưng muốn biết", "Vấn đề nảy sinh trong tiết học", "Tình huống giáo viên đặt ra để phạt học sinh"], ans: 1, exp: "THCVĐ là trạng thái tâm lý xuất hiện khi con người gặp mâu thuẫn giữa điều đã biết và điều chưa biết nhưng muốn biết." },
+      { q: "Hình thức dạy học lớp-bài có đặc trưng gì?", opts: ["Dạy theo nhóm nhỏ linh hoạt", "Giáo viên chỉ đạo hoạt động nhận thức tập thể ổn định trong thời gian và địa điểm xác định", "Học sinh tự học không cần giáo viên", "Dạy học theo dự án thực tiễn"], ans: 1, exp: "Hình thức lên lớp (lớp-bài): giáo viên chỉ đạo hoạt động nhận thức tập thể ổn định, thành phần không đổi, ở địa điểm và thời gian xác định." },
+      { q: "Phương pháp giáo dục 'Nêu gương' có tác dụng:", opts: ["Truyền đạt kiến thức lý luận", "Phát triển năng lực phê phán, đánh giá hành vi người khác, kích thích học sinh bắt chước hoặc né tránh", "Hình thành kỹ năng thực hành", "Kiểm tra kiến thức học sinh"], ans: 1, exp: "Nêu gương dùng tấm gương điển hình để kích thích học sinh bắt chước hoặc né tránh, phát triển năng lực phê phán, đánh giá hành vi." },
+      { q: "Phương pháp thảo luận nhóm thuộc nhóm phương pháp giáo dục nào?", opts: ["Nhóm phương pháp hình thành ý thức cá nhân", "Nhóm phương pháp hoạt động và hình thành kinh nghiệm hành vi", "Nhóm phương pháp kích thích và điều chỉnh hành vi", "Nhóm phương pháp đánh giá"], ans: 0, exp: "Thảo luận thuộc nhóm phương pháp hình thành ý thức cá nhân (cùng với đàm thoại, giảng giải, kể chuyện, nêu gương)." },
+      { q: "Nguyên tắc dạy học nào đòi hỏi giáo viên cần chuyển quá trình dạy học sang quá trình tự học?", opts: ["Nguyên tắc 7", "Nguyên tắc 8", "Nguyên tắc 9", "Nguyên tắc 4"], ans: 2, exp: "Nguyên tắc 9: Chuyển quá trình dạy học sang quá trình tự học – hình thành cho học sinh nhu cầu, năng lực tự học suốt đời." },
+      { q: "Kể chuyện là dạng nào của phương pháp thuyết trình?", opts: ["Giải thích", "Diễn giảng", "Kể chuyện – tường thuật lại sự kiện, hiện tượng một cách hệ thống", "Vấn đáp"], ans: 2, exp: "Kể chuyện là dạng thuyết trình trong đó giáo viên tường thuật lại các sự kiện, hiện tượng một cách có hệ thống." },
+      { q: "Phương pháp dạy học theo dự án có đặc điểm nào sau đây?", opts: ["Giáo viên là trung tâm, quyết định tất cả", "Người học được tham gia vào các giai đoạn của quá trình dạy học, kể cả xác định chủ đề", "Không có sản phẩm cụ thể", "Chỉ thực hiện trong giờ lên lớp"], ans: 1, exp: "Dạy học theo dự án: người học được tham gia vào các giai đoạn kể cả xác định chủ đề; kết quả là sản phẩm có thể trình bày được." },
+      { q: "Phương pháp giáo dục 'Tập luyện' nhằm mục đích:", opts: ["Hình thành ý thức đạo đức", "Lặp đi lặp lại thường xuyên các hành động để biến chúng thành kỹ năng, kỹ xảo, thói quen", "Kích thích động cơ học tập", "Đánh giá kết quả học tập"], ans: 1, exp: "Tập luyện là tổ chức cho học sinh lặp đi lặp lại thường xuyên, có hệ thống các thao tác nhằm biến chúng thành kỹ năng, kỹ xảo, thói quen." },
+      { q: "Hình thức tham quan học tập có ý nghĩa gì?", opts: ["Thay thế hoàn toàn bài học lý thuyết", "Giúp học sinh trực tiếp quan sát sự vật, mở rộng hiểu biết, phát triển óc quan sát", "Chỉ dành cho học sinh giỏi", "Không liên quan đến chương trình học"], ans: 1, exp: "Tham quan giúp học sinh trực tiếp quan sát, nghiên cứu sự vật, hiện tượng; mở rộng hiểu biết; phát triển óc quan sát, trí tò mò khoa học." },
+      { q: "Loại hình hoạt động giáo dục nào được coi là 'hữu hiệu nhất để hình thành và phát triển nhân cách'?", opts: ["Hoạt động vui chơi", "Hoạt động xã hội", "Lao động", "Học tập"], ans: 2, exp: "Lao động là hoạt động hữu hiệu nhất để hình thành và phát triển nhân cách của người học, gắn hoạt động học sinh với đời sống xã hội." }
+    ]
+  },
+  {
+    title: "Chương 6: Tổ chức giáo dục kĩ năng sống cho học sinh",
+    questions: [
+      { q: "Kĩ năng sống là:", opts: ["Khả năng học giỏi các môn học", "Khả năng tâm lý-xã hội của con người có thể ứng phó với thách thức, giải quyết tình huống và giao tiếp hiệu quả", "Kỹ năng thể chất và thể thao", "Khả năng sử dụng công nghệ thông tin"], ans: 1, exp: "Kĩ năng sống là khả năng tâm lý-xã hội của con người có thể ứng phó với những thách thức trong cuộc sống, giải quyết các tình huống và giao tiếp có hiệu quả." },
+      { q: "Theo UNICEF, kĩ năng sống được phân thành mấy nhóm chính?", opts: ["2 nhóm", "3 nhóm", "4 nhóm", "5 nhóm"], ans: 1, exp: "Theo UNICEF, kĩ năng sống gồm 3 nhóm: (1) Nhận biết và sống với chính mình, (2) Nhận biết và sống với người khác, (3) Ra quyết định hiệu quả." },
+      { q: "Mục tiêu của giáo dục kĩ năng sống là:", opts: ["Giúp học sinh học tốt các môn văn hóa", "Tăng cường năng lực tâm lý-xã hội để sống phù hợp, quản lý rủi ro, nâng cao chất lượng cuộc sống", "Chuẩn bị cho học sinh thi đại học", "Phát triển kỹ năng công nghệ"], ans: 1, exp: "Mục tiêu GDKNS: tăng cường năng lực tâm lý-xã hội để biết sống phù hợp, quản lý tình huống rủi ro, nâng cao chất lượng cuộc sống." },
+      { q: "Bốn trụ cột giáo dục thế kỷ XXI của UNESCO là:", opts: ["Học để biết, học để làm, học để cùng chung sống, học để tự khẳng định mình", "Đức, Trí, Thể, Mỹ", "Kiến thức, Kỹ năng, Thái độ, Giá trị", "Nghe, Nói, Đọc, Viết"], ans: 0, exp: "4 trụ cột của UNESCO: Học để biết, học để làm, học để cùng chung sống, học để tự khẳng định mình." },
+      { q: "Con đường giáo dục kĩ năng sống KHÔNG bao gồm con đường nào sau đây?", opts: ["Thông qua quá trình dạy học các môn học", "Học qua tiếp cận 4 trụ cột UNESCO", "Đào tạo chuyên biệt qua hoạt động ngoài giờ lên lớp", "Học qua thi cử và kiểm tra"], ans: 3, exp: "Các con đường GDKNS: qua môn học, 4 trụ cột UNESCO, đào tạo chuyên biệt ngoài giờ, và tham vấn. Thi cử không phải con đường GDKNS." },
+      { q: "Giáo dục kĩ năng sống là:", opts: ["Dạy thêm các kỹ năng ngoại ngữ cho học sinh", "Giáo dục cách sống tích cực, xây dựng hành vi lành mạnh, thay đổi hành vi tiêu cực", "Chỉ dành cho học sinh có vấn đề hành vi", "Tổ chức các hoạt động thể dục thể thao"], ans: 1, exp: "GDKNS là giáo dục cách sống tích cực trong xã hội hiện đại, xây dựng hành vi lành mạnh và thay đổi hành vi, thói quen tiêu cực." }
+    ]
+  },
+  {
+    title: "Chương 7: Công tác chủ nhiệm lớp ở trường phổ thông",
+    questions: [
+      { q: "Giáo viên chủ nhiệm lớp là ai?", opts: ["Giáo viên có nhiều năm kinh nghiệm nhất trong trường", "Giáo viên có năng lực, uy tín và kinh nghiệm được hiệu trưởng lựa chọn giao nhiệm vụ quản lý và giáo dục học sinh một lớp", "Giáo viên dạy môn chính trong lớp", "Giáo viên trẻ mới vào nghề"], ans: 1, exp: "GVCN là giáo viên có năng lực, uy tín và kinh nghiệm được hiệu trưởng lựa chọn giao nhiệm vụ quản lý và giáo dục học sinh một lớp." },
+      { q: "GVCN có mấy chức năng chính?", opts: ["2 chức năng", "3 chức năng", "4 chức năng", "5 chức năng"], ans: 2, exp: "GVCN có 4 chức năng: (1) Quản lý-giáo dục toàn diện HS; (2) Cố vấn cho hoạt động tự quản; (3) Cầu nối giữa HS với các lực lượng trong trường; (4) Tổ chức phối hợp lực lượng giáo dục ngoài trường." },
+      { q: "Kế hoạch giáo dục của lớp chủ nhiệm được xây dựng theo mấy bước?", opts: ["4 bước", "5 bước", "6 bước", "7 bước"], ans: 2, exp: "Kế hoạch giáo dục lớp chủ nhiệm được xây dựng theo 6 bước: phân tích tình hình → mục tiêu → nội dung → biện pháp → phân công → kiểm tra đánh giá." },
+      { q: "Tập thể học sinh phát triển qua mấy giai đoạn?", opts: ["2 giai đoạn", "3 giai đoạn", "4 giai đoạn", "5 giai đoạn"], ans: 1, exp: "Tập thể học sinh hình thành và phát triển qua 3 giai đoạn: (1) Hình thành; (2) Phát triển; (3) Phát triển vững mạnh." },
+      { q: "Đặc trưng của giai đoạn tập thể phát triển vững mạnh là:", opts: ["Học sinh chưa hiểu biết nhau, kỷ luật rời rạc", "Có 3 nhóm: tích cực, thụ động, chậm tiến", "Dư luận tập thể vững chắc, kỷ luật tự giác, yêu cầu của GV trở thành yêu cầu tập thể", "Chỉ có nhóm tích cực"], ans: 2, exp: "Giai đoạn phát triển vững mạnh: dư luận tập thể được củng cố, tổ chức chặt chẽ, kỷ luật tự giác, yêu cầu GV chuyển thành yêu cầu của tập thể." },
+      { q: "Trong công tác chủ nhiệm, bước đầu tiên trong xây dựng kế hoạch là:", opts: ["Xác định mục tiêu, chỉ tiêu", "Phân tích, đánh giá tình hình, đặc điểm lớp học", "Xây dựng nội dung hoạt động cụ thể", "Phân công lực lượng tham gia"], ans: 1, exp: "Bước 1 trong xây dựng kế hoạch: Phân tích, đánh giá tình hình, đặc điểm lớp học." },
+      { q: "Vai trò của tập thể học sinh trong giáo dục là:", opts: ["Chỉ là môi trường giáo dục", "Chỉ là phương tiện giáo dục", "Vừa là môi trường, vừa là phương tiện giáo dục học sinh", "Là đối tượng cần được quản lý"], ans: 2, exp: "Tập thể vừa là môi trường, vừa là phương tiện để giáo dục học sinh." },
+      { q: "Phiếu liên lạc giữa giáo viên và phụ huynh là hình thức thuộc chức năng nào của GVCN?", opts: ["Quản lý-giáo dục toàn diện học sinh", "Cố vấn tự quản", "Cầu nối giữa HS với lực lượng trong trường", "Tổ chức phối hợp lực lượng giáo dục ngoài nhà trường"], ans: 3, exp: "Phối hợp với cha mẹ học sinh qua phiếu liên lạc, hội nghị cha mẹ... là hình thức thuộc chức năng tổ chức phối hợp lực lượng giáo dục ngoài nhà trường." }
+    ]
+  }
+];
+
+let answered = {};
+let correct = 0;
+let total = 0;
+
+// Build questions
+function buildAll() {
+  const container = document.getElementById('questionsContainer');
+  const nav = document.getElementById('chapterNav');
+  container.innerHTML = '';
+  nav.innerHTML = '';
+  answered = {};
+  correct = 0;
+  total = 0;
+
+  chapters.forEach((ch, ci) => {
+    // Nav btn
+    const btn = document.createElement('button');
+    btn.className = 'chapter-btn' + (ci === 0 ? ' active' : '');
+    btn.textContent = `Chương ${ci+1}`;
+    btn.onclick = () => switchChapter(ci);
+    nav.appendChild(btn);
+
+    // Section
+    const sec = document.createElement('div');
+    sec.className = 'chapter-section' + (ci === 0 ? ' active' : '');
+    sec.id = `ch${ci}`;
+
+    const title = document.createElement('div');
+    title.className = 'chapter-title';
+    title.textContent = ch.title;
+    sec.appendChild(title);
+
+    // Global question offset
+    let offset = 0;
+    for (let i = 0; i < ci; i++) offset += chapters[i].questions.length;
+
+    ch.questions.forEach((q, qi) => {
+      total++;
+      const gIdx = offset + qi;
+      const card = document.createElement('div');
+      card.className = 'question-card';
+      card.id = `card-${gIdx}`;
+
+      const num = document.createElement('div');
+      num.className = 'q-num';
+      num.textContent = `Câu ${gIdx+1}`;
+      card.appendChild(num);
+
+      const qtext = document.createElement('div');
+      qtext.className = 'q-text';
+      qtext.textContent = q.q;
+      card.appendChild(qtext);
+
+      const opts = document.createElement('div');
+      opts.className = 'options';
+      q.opts.forEach((opt, oi) => {
+        const lbl = document.createElement('label');
+        lbl.id = `lbl-${gIdx}-${oi}`;
+        const inp = document.createElement('input');
+        inp.type = 'radio';
+        inp.name = `q${gIdx}`;
+        inp.value = oi;
+        inp.onchange = () => selectAnswer(gIdx, oi, q.ans, q.exp, q.opts.length);
+        lbl.appendChild(inp);
+        lbl.appendChild(document.createTextNode(` ${String.fromCharCode(65+oi)}. ${opt}`));
+        opts.appendChild(lbl);
+      });
+      card.appendChild(opts);
+
+      const fb = document.createElement('div');
+      fb.className = 'feedback';
+      fb.id = `fb-${gIdx}`;
+      card.appendChild(fb);
+
+      sec.appendChild(card);
+    });
+
+    container.appendChild(sec);
+  });
+
+  updateScore();
+}
+
+function switchChapter(ci) {
+  document.querySelectorAll('.chapter-section').forEach((s,i) => {
+    s.classList.toggle('active', i === ci);
+  });
+  document.querySelectorAll('.chapter-btn').forEach((b,i) => {
+    b.classList.toggle('active', i === ci);
+  });
+}
+
+function selectAnswer(gIdx, selected, correct_ans, exp, numOpts) {
+  if (answered[gIdx] !== undefined) return;
+  answered[gIdx] = selected;
+
+  const card = document.getElementById(`card-${gIdx}`);
+  const fb = document.getElementById(`fb-${gIdx}`);
+
+  // Disable all radios
+  document.querySelectorAll(`input[name="q${gIdx}"]`).forEach(r => r.disabled = true);
+
+  // Highlight
+  for (let i = 0; i < numOpts; i++) {
+    const lbl = document.getElementById(`lbl-${gIdx}-${i}`);
+    if (i === correct_ans) lbl.classList.add('correct-ans');
+    else if (i === selected) lbl.classList.add('wrong-ans');
+  }
+
+  const isCorrect = selected === correct_ans;
+  card.classList.add(isCorrect ? 'correct' : 'wrong');
+  fb.className = `feedback show ${isCorrect ? 'correct' : 'wrong'}`;
+  fb.textContent = isCorrect ? `✅ Đúng! ${exp}` : `❌ Sai. ${exp}`;
+
+  if (isCorrect) correct++;
+  updateScore();
+}
+
+function updateScore() {
+  const ans = Object.keys(answered).length;
+  document.getElementById('scoreDisplay').textContent = `${correct}/${ans}`;
+  const pct = total > 0 ? (ans / total * 100) : 0;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressText').textContent = ans === 0 ? 'Chưa trả lời câu nào' : `Đã trả lời ${ans}/${total} câu`;
+}
+
+function submitAll() {
+  const unanswered = total - Object.keys(answered).length;
+  if (unanswered > 0) {
+    if (!confirm(`Còn ${unanswered} câu chưa trả lời. Bạn vẫn muốn nộp bài?`)) return;
+  }
+  const pct = total > 0 ? Math.round(correct / total * 100) : 0;
+  document.getElementById('finalScore').textContent = `${correct}/${total}`;
+  let msg = '';
+  if (pct >= 80) msg = `🎉 Xuất sắc! Bạn đạt ${pct}% – Sẵn sàng cho kỳ thi rồi!`;
+  else if (pct >= 60) msg = `👍 Khá tốt! Bạn đạt ${pct}% – Ôn thêm một chút nữa nhé!`;
+  else msg = `📖 Cần ôn thêm. Bạn đạt ${pct}% – Đọc lại tài liệu và thử lại!`;
+  document.getElementById('finalMsg').textContent = msg;
+  document.getElementById('resultModal').classList.add('show');
+}
+
+function resetAll() {
+  if (confirm('Bạn có chắc muốn làm lại từ đầu?')) { buildAll(); switchChapter(0); }
+}
+
+buildAll();
+</script>
+</body>
+</html>
